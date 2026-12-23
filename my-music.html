@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的音乐播放器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #101828, #1d2939, #344054);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .player {
+      width: min(960px, 100%);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+
+    .left-panel {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .cover {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 30%, #8b5cf6, #3b82f6 45%, #111827 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 50px rgba(59, 130, 246, 0.35);
+      position: relative;
+    }
+
+    .cover::after {
+      content: "";
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #101828;
+      border: 8px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .cover.playing {
+      animation: rotate 12s linear infinite;
+    }
+
+    @keyframes rotate {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .song-info {
+      text-align: center;
+      width: 100%;
+    }
+
+    .song-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .song-artist {
+      color: #c7d0dd;
+      font-size: 14px;
+    }
+
+    .progress-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #60a5fa, #a78bfa);
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    button {
+      border: none;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .play-btn {
+      width: 62px;
+      height: 62px;
+      font-size: 24px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    }
+
+    .volume-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    .volume-bar {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+    }
+
+    .volume-fill {
+      height: 100%;
+      width: 80%;
+      border-radius: 999px;
+      background: #93c5fd;
+    }
+
+    .right-panel {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-height: 680px;
+    }
+
+    .panel-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lyrics-box {
+      flex: 1;
+      min-height: 220px;
+      overflow-y: auto;
+      padding: 12px 8px;
+      text-align: center;
+      scroll-behavior: smooth;
+    }
+
+    .lyric-line {
+      padding: 9px 8px;
+      color: #94a3b8;
+      font-size: 15px;
+      line-height: 1.6;
+      transition: all 0.25s;
+      cursor: pointer;
+    }
+
+    .lyric-line.active {
+      color: #fff;
+      font-weight: 700;
+      transform: scale(1.04);
+      text-shadow: 0 0 18px rgba(147, 197, 253, 0.5);
+    }
+
+    .playlist {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .song-item {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .song-item:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .song-item.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(139, 92, 246, 0.35));
+      border: 1px solid rgba(147, 197, 253, 0.35);
+    }
+
+    .song-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .song-artist-small {
+      font-size: 12px;
+      color: #aeb9c8;
+      margin-top: 3px;
+    }
+
+    .duration {
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 820px) {
+      .player {
+        grid-template-columns: 1fr;
+      }
+
+      .left-panel {
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .cover {
+        width: 170px;
+        height: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="player">
+    <section class="left-panel">
+      <div class="cover" id="cover"></div>
+
+      <div class="song-info">
+        <div class="song-title" id="songTitle">请选择歌曲</div>
+        <div class="song-artist" id="songArtist">暂无歌手信息</div>
+      </div>
+
+      <div class="progress-row">
+        <span id="currentTime">00:00</span>
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span id="duration">00:00</span>
+      </div>
+
+      <div class="controls">
+        <button id="prevBtn" title="上一首">⏮</button>
+        <button class="play-btn" id="playBtn" title="播放/暂停">▶</button>
+        <button id="nextBtn" title="下一首">⏭</button>
+        <button id="modeBtn" title="播放模式">🔁</button>
+      </div>
+
+      <div class="volume-row">
+        <span>🔊</span>
+        <div class="volume-bar" id="volumeBar">
+          <div class="volume-fill" id="volumeFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-panel">
+      <div class="panel-title">
+        <span>歌词</span>
+        <span id="lyricStatus">等待加载</span>
+      </div>
+
+      <div class="lyrics-box" id="lyricsBox">
+        <div class="lyric-line">播放歌曲后，这里会显示同步歌词</div>
+      </div>
+
+      <div class="panel-title">
+        <span>歌单</span>
+        <span id="playlistCount"></span>
+      </div>
+
+      <div class="playlist" id="playlist"></div>
+    </section>
+  </div>
+
+  <audio id="audio"></audio>
+
+  <script>
+    // =========================
+    // 在这里修改你的歌曲列表
+    // =========================
+    const playlist = [
+      {
+        title: "歌曲名称一",
+        artist: "歌手名称一",
+        src: "music/song1.mp3",
+        lyric: "music/song1.lrc"
+      },
+      {
+        title: "歌曲名称二",
+        artist: "歌手名称二",
+        src: "music/song2.mp3",
+        lyric: "music/song2.lrc"
+      },
+      {
+        title: "歌曲名称三",
+        artist: "歌手名称三",
+        src: "music/song3.mp3",
+        lyric: "music/song3.lrc"
+      }
+    ];
+
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("playBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const modeBtn = document.getElementById("modeBtn");
+
+    const songTitle = document.getElementById("songTitle");
+    const songArtist = document.getElementById("songArtist");
+    const cover = document.getElementById("cover");
+
+    const progressBar = document.getElementById("progressBar");
+    const progressFill = document.getElementById("progressFill");
+    const currentTimeEl = document.getElementById("currentTime");
+    const durationEl = document.getElementById("duration");
+
+    const volumeBar = document.getElementById("volumeBar");
+    const volumeFill = document.getElementById("volumeFill");
+
+    const lyricsBox = document.getElementById("lyricsBox");
+    const lyricStatus = document.getElementById("lyricStatus");
+    const playlistEl = document.getElementById("playlist");
+    const playlistCount = document.getElementById("playlistCount");
+
+    let currentIndex = 0;
+    let lyrics = [];
+    let currentLyricIndex = -1;
+
+    // 播放模式：0 列表循环，1 单曲循环，2 随机播放
+    const modes = [
+      { name: "列表循环", icon: "🔁" },
+      { name: "单曲循环", icon: "🔂" },
+      { name: "随机播放", icon: "🔀" }
+    ];
+    let modeIndex = 0;
+
+    function formatTime(seconds) {
+      if (!isFinite(seconds)) return "00:00";
+      const min = Math.floor(seconds / 60);
+      const sec = Math.floor(seconds % 60);
+      return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    }
+
+    function renderPlaylist() {
+      playlistEl.innerHTML = "";
+      playlistCount.textContent = `${playlist.length} 首`;
+
+      playlist.forEach((song, index) => {
+        const item = document.createElement("div");
+        item.className = "song-item";
+        if (index === currentIndex) item.classList.add("active");
+
+        item.innerHTML = `
+          <div>
+            <div class="song-name">${song.title}</div>
+            <div class="song-artist-small">${song.artist}</div>
+          </div>
+          <div class="duration">${index + 1}</div>
+        `;
+
+        item.addEventListener("click", () => {
+          loadSong(index, true);
+        });
+
+        playlistEl.appendChild(item);
+      });
+    }
+
+    function parseLrc(text) {
+      const lines = text.split(/\r?\n/);
+      const result = [];
+
+      lines.forEach(line => {
+        const timeMatches = line.match(/\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g);
+        const content = line.replace(/\[[^\]]+\]/g, "").trim();
+
+        if (!timeMatches || !content) return;
+
+        timeMatches.forEach(match => {
+          const parts = match.replace(/[\[\]]/g, "").split(":");
+          const minute = Number(parts[0]);
+          const second = Number(parts[1]);
+          const millisecond = parts[2] ? Number(parts[2]) : 0;
+
+          const time = minute * 60 + second + millisecond / 1000;
+          result.push({ time, text: content });
+        });
+      });
+
+      return result.sort((a, b) => a.time - b.time);
+    }
+
+    async function loadLyrics(url) {
+      lyrics = [];
+      currentLyricIndex = -1;
+      lyricsBox.innerHTML = `<div class="lyric-line">歌词加载中...</div>`;
+      lyricStatus.textContent = "加载中";
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("歌词文件不存在");
+
+        const text = await response.text();
+        lyrics = parseLrc(text);
+
+        if (!lyrics.length) {
+          lyricsBox.innerHTML = `<div class="lyric-line">暂无有效歌词</div>`;
+          lyricStatus.textContent = "无歌词";
+          return;
+        }
+
+        lyricsBox.innerHTML = lyrics
+          .map((item, index) => `<div class="lyric-line" data-index="${index}">${item.text}</div>`)
+          .join("");
+
+        lyricStatus.textContent = `${lyrics.length} 行`;
+
+        lyricsBox.querySelectorAll(".lyric-line").forEach(el => {
+          el.addEventListener("click", () => {
+            const index = Number(el.dataset.index);
+            audio.currentTime = lyrics[index].time;
+            updateLyricHighlight(index);
+          });
+        });
+      } catch (error) {
+        lyricsBox.innerHTML = `<div class="lyric-line">未找到歌词文件，可继续播放音乐</div>`;
+        lyricStatus.textContent = "无歌词";
+      }
+    }
+
+    function updateLyricHighlight(currentTime) {
+      if (!lyrics.length) return;
+
+      let index = -1;
+      for (let i = 0; i < lyrics.length; i++) {
+        if (currentTime >= lyrics[i].time) {
+          index = i;
+        } else {
+          break;
+        }
+      }
+
+      if (index === currentLyricIndex) return;
+      currentLyricIndex = index;
+
+      const lines = lyricsBox.querySelectorAll(".lyric-line");
+      lines.forEach(line => line.classList.remove("active"));
+
+      if (index >= 0 && lines[index]) {
+        lines[index].classList.add("active");
+        lines[index].scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+      }
+    }
+
+    function loadSong(index, autoplay = false) {
+      currentIndex = (index + playlist.length) % playlist.length;
+      const song = playlist[currentIndex];
+
+      audio.src = song.src;
+      songTitle.textContent = song.title;
+      songArtist.textContent = song.artist;
+
+      renderPlaylist();
+      loadLyrics(song.lyric);
+
+      if (autoplay) {
+        audio.play().catch(() => {
+          console.log("浏览器阻止了自动播放，请手动点击播放");
+        });
+      }
+    }
+
+    function togglePlay() {
+      if (!audio.src) {
+        loadSong(0, true);
+        return;
+      }
+
+      if (audio.paused) {
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    }
+
+    function playNext() {
+      if (modeIndex === 2) {
+        let randomIndex;
+        do {
+          randomIndex = Math.floor(Math.random() * playlist.length);
+        } while (randomIndex === currentIndex && playlist.length > 1);
+        loadSong(randomIndex, true);
+      } else {
+        loadSong(currentIndex + 1, true);
+      }
+    }
+
+    function playPrev() {
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return;
+      }
+      loadSong(currentIndex - 1, true);
+    }
+
+    function updateProgress() {
+      const percent = audio.duration
+        ? (audio.currentTime / audio.duration) * 100
+        : 0;
+
+      progressFill.style.width = `${percent}%`;
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+      durationEl.textContent = formatTime(audio.duration);
+
+      updateLyricHighlight(audio.currentTime);
+    }
+
+    function seek(event) {
+      if (!audio.duration) return;
+      const rect = progressBar.getBoundingClientRect();
+      const ratio = (event.clientX - rect.left) / rect.width;
+      audio.currentTime = ratio * audio.duration;
+      updateProgress();
+    }
+
+    function setVolume(event) {
+      const rect = volumeBar.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      audio.volume = ratio;
+      volumeFill.style.width = `${ratio * 100}%`;
+    }
+
+    function changeMode() {
+      modeIndex = (modeIndex + 1) % modes.length;
+      modeBtn.textContent = modes[modeIndex].icon;
+      modeBtn.title = modes[modeIndex].name;
+
+      audio.loop = modeIndex === 1;
+    }
+
+    playBtn.addEventListener("click", togglePlay);
+    prevBtn.addEventListener("click", playPrev);
+    nextBtn.addEventListener("click", playNext);
+    modeBtn.addEventListener("click", changeMode);
+
+    progressBar.addEventListener("click", seek);
+    volumeBar.addEventListener("click", setVolume);
+
+    audio.addEventListener("timeupdate", updateProgress);
+    audio.addEventListener("loadedmetadata", updateProgress);
+
+    audio.addEventListener("play", () => {
+      playBtn.textContent = "⏸";
+      cover.classList.add("playing");
+    });
+
+    audio.addEventListener("pause", () => {
+      playBtn.textContent = "▶";
+      cover.classList.remove("playing");
+    });
+
+    audio.addEventListener("ended", () => {
+      if (modeIndex === 1) return;
+      playNext();
+    });
+
+    audio.volume = 0.8;
+    volumeFill.style.width = "80%";
+
+    renderPlaylist();
+    loadSong(0, false);
+  </script>
+</body>
+</html>
